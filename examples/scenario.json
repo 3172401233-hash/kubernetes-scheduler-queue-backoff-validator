@@ -1,0 +1,133 @@
+{
+  "schema": "queue-backoff-validator/scenario@1",
+  "title": "扩容后旧 backoff 仍阻止调度；重复节点事件抖动导致 Pod 永久重排；PVC 等待；错误缓存",
+  "t0": 0,
+  "now": 160000,
+  "backoff": { "baseMs": 10000, "maxMs": 300000, "factor": 2 },
+  "dedupe": { "enabled": true, "windowMs": 1000 },
+  "starvation": { "minDuplicateRequeues": 3, "maxEnqueues": 12, "minWaitMs": 60000 },
+  "errorCache": { "ttlMs": 60000 },
+  "nodes": [
+    {
+      "name": "node-1",
+      "ready": true,
+      "labels": { "node-pool": "core" },
+      "capacity": { "cpu": 8, "memory": 32 },
+      "used": { "cpu": 6, "memory": 24 }
+    },
+    {
+      "name": "node-2",
+      "ready": false,
+      "labels": { "node-pool": "edge" },
+      "capacity": { "cpu": 2, "memory": 8 },
+      "used": { "cpu": 0, "memory": 0 }
+    }
+  ],
+  "pods": [
+    { "id": "web-scale", "name": "web-scale", "namespace": "prod", "priority": 100, "requests": { "cpu": 4, "memory": 4 } },
+    { "id": "web-dup", "name": "web-dup", "namespace": "prod", "priority": 50, "requests": { "cpu": 1, "memory": 2 }, "nodeSelector": { "node-pool": "edge" } },
+    {
+      "id": "web-pvc",
+      "name": "web-pvc",
+      "namespace": "prod",
+      "priority": 50,
+      "requests": { "cpu": 1, "memory": 2 },
+      "pvc": { "name": "data-pvc", "bound": false }
+    },
+    { "id": "web-cache", "name": "web-cache", "namespace": "prod", "priority": 10, "requests": { "cpu": 1, "memory": 16 } }
+  ],
+  "reasons": [
+    { "reason": "Insufficient cpu", "kind": "cpu", "description": "节点可分配 CPU 不足" },
+    { "reason": "Insufficient memory", "kind": "memory", "description": "节点可分配内存不足" },
+    { "reason": "PVCNotBound", "kind": "pvc", "description": "PVC 尚未绑定" },
+    { "reason": "NodeNotReady", "kind": "node-ready", "description": "节点处于 NotReady" }
+  ],
+  "queue": {
+    "entries": [
+      { "pod": "web-scale", "queue": "unschedulableQ", "enqueuedAt": 0, "attempts": 0 },
+      { "pod": "web-dup", "queue": "unschedulableQ", "enqueuedAt": 0, "attempts": 0 },
+      { "pod": "web-pvc", "queue": "unschedulableQ", "enqueuedAt": 0, "attempts": 0 },
+      { "pod": "web-cache", "queue": "unschedulableQ", "enqueuedAt": 0, "attempts": 0 }
+    ]
+  },
+  "events": [
+    {
+      "id": "evt-node2-ready",
+      "type": "node-update",
+      "node": "node-2",
+      "at": 2000,
+      "key": "node-update:node-2:rv-20",
+      "resourceVersion": "rv-20",
+      "reason": "NodeReady",
+      "ready": true
+    },
+    { "id": "evt-dup-01", "type": "node-update", "node": "node-2", "at": 2150, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-02", "type": "node-update", "node": "node-2", "at": 2800, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-03", "type": "node-update", "node": "node-2", "at": 3650, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-04", "type": "node-update", "node": "node-2", "at": 4700, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-05", "type": "node-update", "node": "node-2", "at": 5900, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-06", "type": "node-update", "node": "node-2", "at": 7200, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-07", "type": "node-update", "node": "node-2", "at": 8700, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-08", "type": "node-update", "node": "node-2", "at": 10400, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-09", "type": "node-update", "node": "node-2", "at": 12300, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-10", "type": "node-update", "node": "node-2", "at": 14400, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-11", "type": "node-update", "node": "node-2", "at": 16800, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-12", "type": "node-update", "node": "node-2", "at": 19500, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-13", "type": "node-update", "node": "node-2", "at": 22500, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-14", "type": "node-update", "node": "node-2", "at": 25800, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-15", "type": "node-update", "node": "node-2", "at": 29500, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-16", "type": "node-update", "node": "node-2", "at": 33500, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-17", "type": "node-update", "node": "node-2", "at": 37900, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-18", "type": "node-update", "node": "node-2", "at": 42800, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-19", "type": "node-update", "node": "node-2", "at": 48200, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-20", "type": "node-update", "node": "node-2", "at": 54000, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-21", "type": "node-update", "node": "node-2", "at": 60300, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-22", "type": "node-update", "node": "node-2", "at": 67000, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-23", "type": "node-update", "node": "node-2", "at": 74200, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-24", "type": "node-update", "node": "node-2", "at": 81900, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-25", "type": "node-update", "node": "node-2", "at": 90100, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-26", "type": "node-update", "node": "node-2", "at": 98800, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-27", "type": "node-update", "node": "node-2", "at": 108000, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-28", "type": "node-update", "node": "node-2", "at": 117000, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-29", "type": "node-update", "node": "node-2", "at": 125800, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-30", "type": "node-update", "node": "node-2", "at": 134400, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-31", "type": "node-update", "node": "node-2", "at": 142800, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-32", "type": "node-update", "node": "node-2", "at": 151000, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    { "id": "evt-dup-33", "type": "node-update", "node": "node-2", "at": 158800, "key": "node-update:node-2:rv-20", "resourceVersion": "rv-20", "reason": "NodeReady", "ready": true },
+    {
+      "id": "evt-pvc-bind",
+      "type": "pvc-bind",
+      "pvc": "data-pvc",
+      "at": 25000,
+      "key": "pvc-bind:data-pvc:rv-3",
+      "resourceVersion": "rv-3",
+      "bound": true
+    },
+    {
+      "id": "evt-node1-scale",
+      "type": "node-scale",
+      "node": "node-1",
+      "at": 100000,
+      "key": "node-scale:node-1:rv-7",
+      "resourceVersion": "rv-7",
+      "reason": "CapacityExpanded",
+      "capacity": { "cpu": 16, "memory": 32 }
+    }
+  ],
+  "retries": [
+    { "pod": "web-scale", "at": 0, "result": "unschedulable", "reason": "Insufficient cpu", "attempts": 1 },
+    { "pod": "web-dup", "at": 0, "result": "unschedulable", "reason": "NodeNotReady", "node": "node-2", "attempts": 1 },
+    { "pod": "web-pvc", "at": 0, "result": "unschedulable", "reason": "PVCNotBound", "attempts": 1 },
+    { "pod": "web-cache", "at": 0, "result": "unschedulable", "reason": "Insufficient memory", "attempts": 1 },
+    { "pod": "web-scale", "at": 10000, "result": "unschedulable", "reason": "Insufficient cpu", "attempts": 2 },
+    { "pod": "web-pvc", "at": 10000, "result": "unschedulable", "reason": "PVCNotBound", "attempts": 2 },
+    { "pod": "web-cache", "at": 10000, "result": "unschedulable", "reason": "Insufficient memory", "attempts": 2 },
+    { "pod": "web-scale", "at": 30000, "result": "unschedulable", "reason": "Insufficient cpu", "attempts": 3 },
+    { "pod": "web-pvc", "at": 30000, "result": "scheduled", "node": "node-1" },
+    { "pod": "web-cache", "at": 30000, "result": "unschedulable", "reason": "Insufficient memory", "attempts": 3 },
+    { "pod": "web-scale", "at": 70000, "result": "unschedulable", "reason": "Insufficient cpu", "attempts": 4 },
+    { "pod": "web-cache", "at": 70000, "result": "unschedulable", "reason": "Insufficient memory", "attempts": 4 },
+    { "pod": "web-scale", "at": 150000, "result": "scheduled", "node": "node-1" },
+    { "pod": "web-cache", "at": 150000, "result": "unschedulable", "reason": "Insufficient memory", "attempts": 5 }
+  ]
+}

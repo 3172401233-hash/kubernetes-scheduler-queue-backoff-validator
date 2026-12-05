@@ -1,0 +1,19 @@
+{
+  "name": "kubernetes-scheduler-queue-backoff-validator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.js",
+  "description": "离线验证 kube-scheduler 队列退避、扩容重试、重复事件抖动、PVC 等待与错误缓存（不连接调度器）",
+  "engines": {
+    "node": ">=24.16.0"
+  },
+  "bin": {
+    "queue-backoff-validator": "src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/cli.js",
+    "example": "node src/cli.js --input examples/scenario.json"
+  }
+}
